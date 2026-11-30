@@ -77,4 +77,28 @@ function confirmChat(){let n=$('newName').value.trim();if(!n)return;let id=Math.
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));let id=name+'View';if($(id))$(id).classList.add('active');if(name!=='chat'){$('headName').textContent=name[0].toUpperCase()+name.slice(1);$('headSub').textContent='Bharat Chat';$('headAvatar').textContent=name==='settings'?'🔒':name==='profile'?'N':name==='calls'?'☎':name==='status'?'◉':'👥'};if(window.innerWidth<=760)$('main').classList.add('mobile')}
 function backToList(){$('main').classList.remove('mobile')}function callNotice(){alert('Voice/video calls are shown in the UI prototype. Live calling requires a signalling server and a WebRTC/approved calling service.')}function fileNotice(){alert('Secure media upload will be connected with the backend in the production build.')}
 renderList();selectChat(1);
-</script></body></html>
+</script>
+<style>
+/* Added practical demo controls */
+.top .tools .ib{min-width:38px}.bubble{position:relative}.bubble .msgtools{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}.msgtools button{font-size:10px;background:transparent;color:#8290a8;padding:2px}.bubble img{display:block;max-width:230px;max-height:230px;border-radius:10px;margin-top:5px}.attachinput{display:none}.danger{color:#b42318!important}.emptyhint{margin:auto;text-align:center;color:#7c879d;padding:25px}
+body.dark{--bg:#101827;--paper:#172235;--ink:#e8edf8;--muted:#9aa8bf;--line:#2b3850;--soft:#202d42;background:#101827;color:#e8edf8}.dark .app,.dark .side,.dark .head,.dark .compose,.dark .card,.dark .modal{background:#172235;color:#e8edf8}.dark .main,.dark .messages{background-color:#111d30}.dark .messages{background-image:radial-gradient(#263650 .8px,transparent .8px)}.dark .bubble{background:#24344c;color:#eef3fb;border-color:#31425c}.dark .bubble.me{background:#164b49;border-color:#20645d}.dark .compose input,.dark .search input,.dark .field{background:#202d42;color:#e8edf8;border-color:#34435d}.dark .person:hover,.dark .person.sel{background:#202f48}.dark .row{border-color:#2b3850}
+</style>
+<input id="attachment" class="attachinput" type="file" accept="image/*" onchange="attachImage(event)">
+<script>
+// Additional local-preview features. These do not send data to other devices.
+const oldRenderMessages=renderMessages;
+renderMessages=function(){let c=chats.find(x=>x.id===selected);$('messages').innerHTML='<div class="day">TODAY</div>'+c.msgs.map((m,i)=>{let body=m[2]?`<img src="${m[2]}" alt="Shared image">`:esc(m[1]);return `<div class="bubble ${m[0]==='me'?'me':''}">${body}<div class="stamp">${m[0]==='me'?'✓ ':''}${m[3]||'Now'}</div><div class="msgtools"><button onclick="deleteMessage(${i})">Delete</button></div></div>`}).join('')||'<div class="emptyhint">No messages yet. Say hello 👋</div>';$('messages').scrollTop=$('messages').scrollHeight};
+function deleteMessage(i){let c=chats.find(x=>x.id===selected);if(!confirm('Delete this message from this device?'))return;c.msgs.splice(i,1);save();renderMessages();renderList()}
+function attachImage(e){let f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>1500000){alert('Demo image limit is 1.5 MB.');e.target.value='';return}let r=new FileReader();r.onload=()=>{let c=chats.find(x=>x.id===selected);c.msgs.push(['me','Image',r.result,new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})]);c.time='Now';save();renderMessages();renderList()};r.readAsDataURL(f);e.target.value=''}
+function exportChats(){let blob=new Blob([JSON.stringify(chats,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bharat-chat-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function toggleTheme(){document.body.classList.toggle('dark');localStorage.setItem('bc_dark',document.body.classList.contains('dark')?'1':'0')}
+function clearLocalData(){if(!confirm('This clears demo chats saved on this browser. Continue?'))return;localStorage.removeItem('bc_chats');chats=JSON.parse(JSON.stringify(initial));save();selected=1;selectChat(1)}
+// Replace the attachment and settings buttons with working local-demo actions.
+document.querySelector('.compose .hbtn').onclick=()=>$('attachment').click();
+let settings=document.querySelector('#settingsView .card');
+if(settings){let tools=document.createElement('div');tools.className='card';tools.style.marginTop='14px';tools.innerHTML='<b>Local demo tools</b><div class="row"><span>Dark theme<small>Change appearance on this device</small></span><button class="ghost" onclick="toggleTheme()">Toggle</button></div><div class="row"><span>Export chats<small>Download a JSON backup</small></span><button class="ghost" onclick="exportChats()">Export</button></div><div class="row"><span>Reset demo data<small>Restore sample conversations</small></span><button class="ghost danger" onclick="clearLocalData()">Reset</button></div>';settings.parentNode.appendChild(tools)}
+if(localStorage.getItem('bc_dark')==='1')document.body.classList.add('dark');
+renderMessages();
+</script>
+
+</body></html>
